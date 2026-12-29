@@ -1,0 +1,352 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Professional Calculator</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #101827;
+    font-family: Arial, sans-serif;
+    padding: 15px;
+}
+
+.calculator {
+    width: 100%;
+    max-width: 370px;
+    background: #1e293b;
+    padding: 22px;
+    border-radius: 22px;
+    box-shadow: 0 10px 35px #0008;
+}
+
+h2 {
+    color: white;
+    text-align: center;
+    margin-top: 0;
+}
+
+#display {
+    width: 100%;
+    height: 85px;
+    background: #0f172a;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 30px;
+    text-align: right;
+    padding: 12px;
+    margin-bottom: 18px;
+}
+
+.buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+button {
+    height: 62px;
+    border: none;
+    border-radius: 12px;
+    font-size: 21px;
+    font-weight: bold;
+    background: #334155;
+    color: white;
+    cursor: pointer;
+}
+
+button:active {
+    transform: scale(0.94);
+}
+
+.operator {
+    background: #2563eb;
+}
+
+.clear {
+    background: #dc2626;
+}
+
+.equal {
+    background: #16a34a;
+}
+
+.history {
+    color: #cbd5e1;
+    text-align: center;
+    margin-top: 15px;
+    font-size: 13px;
+}
+
+@media (max-width: 400px) {
+    .calculator {
+        padding: 15px;
+    }
+
+    button {
+        height: 56px;
+    }
+
+    #display {
+        font-size: 25px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="calculator">
+
+    <h2>My Calculator</h2>
+
+    <input type="text" id="display" value="0" readonly>
+
+    <div class="buttons">
+
+        <button class="clear" onclick="clearDisplay()">AC</button>
+        <button onclick="backspace()">⌫</button>
+        <button class="operator" onclick="percentage()">%</button>
+        <button class="operator" onclick="chooseOperator('/')">÷</button>
+
+        <button onclick="appendNumber('7')">7</button>
+        <button onclick="appendNumber('8')">8</button>
+        <button onclick="appendNumber('9')">9</button>
+        <button class="operator" onclick="chooseOperator('*')">×</button>
+
+        <button onclick="appendNumber('4')">4</button>
+        <button onclick="appendNumber('5')">5</button>
+        <button onclick="appendNumber('6')">6</button>
+        <button class="operator" onclick="chooseOperator('-')">−</button>
+
+        <button onclick="appendNumber('1')">1</button>
+        <button onclick="appendNumber('2')">2</button>
+        <button onclick="appendNumber('3')">3</button>
+        <button class="operator" onclick="chooseOperator('+')">+</button>
+
+        <button onclick="appendNumber('0')">0</button>
+        <button onclick="appendNumber('00')">00</button>
+        <button onclick="appendDecimal()">.</button>
+        <button class="equal" onclick="calculate()">=</button>
+
+    </div>
+
+    <div class="history" id="history">
+        Professional Calculator
+    </div>
+
+</div>
+
+<script>
+
+let display = document.getElementById("display");
+let history = document.getElementById("history");
+
+let firstNumber = null;
+let operator = null;
+let currentInput = "0";
+let waitingForNumber = false;
+let justCalculated = false;
+
+function showDisplay() {
+    if (operator !== null) {
+        let sign = operator === "*" ? "×" :
+                   operator === "/" ? "÷" : operator;
+
+        display.value = firstNumber + " " + sign +
+            (waitingForNumber ? "" : " " + currentInput);
+    } else {
+        display.value = currentInput;
+    }
+}
+
+function appendNumber(number) {
+
+    if (justCalculated) {
+        currentInput = "0";
+        justCalculated = false;
+    }
+
+    if (waitingForNumber) {
+        currentInput = number;
+        waitingForNumber = false;
+    } else if (currentInput === "0") {
+        currentInput = number;
+    } else {
+        currentInput += number;
+    }
+
+    showDisplay();
+}
+
+function appendDecimal() {
+
+    if (justCalculated) {
+        currentInput = "0";
+        justCalculated = false;
+    }
+
+    if (waitingForNumber) {
+        currentInput = "0.";
+        waitingForNumber = false;
+    } else if (!currentInput.includes(".")) {
+        currentInput += ".";
+    }
+
+    showDisplay();
+}
+
+function chooseOperator(op) {
+
+    if (firstNumber !== null && operator !== null &&
+        !waitingForNumber) {
+        calculate();
+    }
+
+    firstNumber = Number(currentInput);
+    operator = op;
+    waitingForNumber = true;
+    justCalculated = false;
+
+    showDisplay();
+}
+
+function calculate() {
+
+    if (operator === null || firstNumber === null ||
+        waitingForNumber) return;
+
+    let secondNumber = Number(currentInput);
+    let result;
+
+    switch (operator) {
+
+        case "+":
+            result = firstNumber + secondNumber;
+            break;
+
+        case "-":
+            result = firstNumber - secondNumber;
+            break;
+
+        case "*":
+            result = firstNumber * secondNumber;
+            break;
+
+        case "/":
+            if (secondNumber === 0) {
+                display.value = "Cannot divide by zero";
+                clearState();
+                return;
+            }
+            result = firstNumber / secondNumber;
+            break;
+    }
+
+    let oldFirst = firstNumber;
+    let oldOperator = operator;
+
+    result = Number(result.toPrecision(12));
+
+    history.innerText =
+        oldFirst + " " + oldOperator + " " +
+        secondNumber + " = " + result;
+
+    currentInput = String(result);
+
+    firstNumber = null;
+    operator = null;
+    waitingForNumber = false;
+    justCalculated = true;
+
+    showDisplay();
+}
+
+function percentage() {
+
+    let value = Number(currentInput);
+    currentInput = String(value / 100);
+
+    if (operator === null) {
+        justCalculated = true;
+    }
+
+    showDisplay();
+}
+
+function backspace() {
+
+    if (justCalculated) {
+        currentInput = "0";
+        justCalculated = false;
+    } else if (waitingForNumber) {
+        return;
+    } else {
+        currentInput = currentInput.slice(0, -1) || "0";
+    }
+
+    showDisplay();
+}
+
+function clearState() {
+    firstNumber = null;
+    operator = null;
+    currentInput = "0";
+    waitingForNumber = false;
+    justCalculated = false;
+}
+
+function clearDisplay() {
+    clearState();
+    history.innerText = "Professional Calculator";
+    showDisplay();
+}
+
+document.addEventListener("keydown", function(event) {
+
+    if (event.key >= "0" && event.key <= "9") {
+        appendNumber(event.key);
+    }
+
+    else if (event.key === ".") {
+        appendDecimal();
+    }
+
+    else if (["+", "-", "*", "/"].includes(event.key)) {
+        chooseOperator(event.key);
+    }
+
+    else if (event.key === "Enter" || event.key === "=") {
+        calculate();
+    }
+
+    else if (event.key === "Backspace") {
+        backspace();
+    }
+
+    else if (event.key === "Escape") {
+        clearDisplay();
+    }
+
+    else if (event.key === "%") {
+        percentage();
+    }
+});
+
+</script>
+
+</body>
+</html>
